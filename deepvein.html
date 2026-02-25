@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeepVein Miminho - Plataforma</title>
+<style>
+body{font-family:Arial, sans-serif;background:#f4f6f9;margin:0;padding:0}
+header{background:#1e3a8a;color:white;padding:15px;text-align:center}
+.container{padding:20px}
+.tabs button{padding:10px;margin:5px;border:none;background:#2563eb;color:white;cursor:pointer;border-radius:6px}
+.tabs button:hover{background:#1d4ed8}
+.card{background:white;padding:15px;border-radius:10px;margin-top:15px;box-shadow:0 4px 10px rgba(0,0,0,0.1)}
+input, textarea, select{width:100%;padding:8px;margin:5px 0;border-radius:6px;border:1px solid #ccc}
+button.primary{background:#16a34a;color:white;padding:10px;border:none;border-radius:6px;cursor:pointer}
+button.download{background:#9333ea;color:white;padding:8px;border:none;border-radius:6px;margin-top:10px;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th, td{border:1px solid #ddd;padding:6px;text-align:left;font-size:12px}
+th{background:#e5e7eb}
+.login{max-width:400px;margin:80px auto}
+</style>
+</head>
+<body>
+<header>
+<h2>DeepVein Miminho - Mocuba Zambézia</h2>
+</header><div id="login" class="login card">
+<h3>Login</h3>
+<input type="text" id="username" placeholder="Usuário">
+<input type="password" id="password" placeholder="Senha">
+<button class="primary" onclick="login()">Entrar</button>
+</div><div id="app" style="display:none" class="container">
+<div class="tabs">
+<button onclick="mudarAba('material')">Material Armazém</button>
+<button onclick="mudarAba('funcionarios')">Funcionários Sazonais</button>
+<button onclick="mudarAba('produtos')">Produtos Armazém</button>
+<button onclick="mudarAba('amostras')">Amostras</button>
+<button onclick="logout()" style="background:#dc2626">Sair</button>
+</div><div class="card">
+<h3>Registo</h3>
+<form id="formulario"></form>
+<button class="primary" onclick="salvarRegistro()">Registar</button>
+</div><div class="card">
+<h3>Registos</h3>
+<button class="download" onclick="exportarCSV()">Baixar Dados</button>
+<div id="tabela"></div>
+</div>
+</div><script>
+let abaAtual = "material";
+
+const usuarios = [
+{user:"admin",pass:"1234"},
+{user:"seguranca",pass:"1234"},
+{user:"rh",pass:"1234"}
+];
+
+function login(){
+let u=document.getElementById("username").value;
+let p=document.getElementById("password").value;
+let valido=usuarios.find(x=>x.user===u && x.pass===p);
+if(valido){
+document.getElementById("login").style.display="none";
+document.getElementById("app").style.display="block";
+mudarAba("material");
+}else{alert("Credenciais inválidas");}
+}
+
+function logout(){location.reload();}
+
+function gerarCodigo(){
+let chars="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+let codigo="";
+for(let i=0;i<7;i++){codigo+=chars.charAt(Math.floor(Math.random()*chars.length));}
+return codigo;
+}
+
+function mudarAba(aba){
+abaAtual=aba;
+let form=document.getElementById("formulario");
+form.innerHTML="";
+
+if(aba==="material"){
+form.innerHTML=`
+<input id="material" placeholder="Material">
+<select id="status"><option>OK</option><option>NC</option></select>
+<textarea id="obs" placeholder="Observação"></textarea><input id="assinatura" placeholder="Assinatura">
+`;
+}if(aba==="funcionarios"){ form.innerHTML=<input id="nome" placeholder="Nome Completo"> <input type="time" id="entrada"> <input type="time" id="saida"> <input id="assinatura_func" placeholder="Assinatura Funcionário"> <input id="assinatura_seg" placeholder="Assinatura Segurança">; }
+
+if(aba==="produtos" || aba==="amostras"){ form.innerHTML=` <input id="produto" placeholder="Produto"> <input type="number" id="quantidade" placeholder="Quantidade"> <input type="number" id="kg" placeholder="Kg">
+
+<textarea id="obs" placeholder="Observação"></textarea><input id="assinatura_seg" placeholder="Assinatura Segurança">
+`;
+}mostrarTabela(); }
+
+function salvarRegistro(){ let registro={codigo:gerarCodigo(),data:new Date().toLocaleString()};
+
+if(abaAtual==="material"){ registro.material=document.getElementById("material").value; registro.status=document.getElementById("status").value; registro.observacao=document.getElementById("obs").value; registro.assinatura=document.getElementById("assinatura").value; }
+
+if(abaAtual==="funcionarios"){ registro.nome=document.getElementById("nome").value; registro.entrada=document.getElementById("entrada").value; registro.saida=document.getElementById("saida").value; registro.assinatura_func=document.getElementById("assinatura_func").value; registro.assinatura_seg=document.getElementById("assinatura_seg").value; }
+
+if(abaAtual==="produtos" || abaAtual==="amostras"){ registro.produto=document.getElementById("produto").value; registro.quantidade=document.getElementById("quantidade").value; registro.kg=document.getElementById("kg").value; registro.observacao=document.getElementById("obs").value; registro.assinatura_seg=document.getElementById("assinatura_seg").value; }
+
+let dados=JSON.parse(localStorage.getItem(abaAtual)||"[]"); dados.push(registro); localStorage.setItem(abaAtual,JSON.stringify(dados)); alert("Registo salvo com sucesso!"); mostrarTabela(); }
+
+function mostrarTabela(){ let dados=JSON.parse(localStorage.getItem(abaAtual)||"[]"); let html="<table><tr>"; if(dados.length>0){ Object.keys(dados[0]).forEach(k=>html+=<th>${k}</th>); html+="</tr>"; dados.forEach(l=>{ html+="<tr>"; Object.values(l).forEach(v=>html+=<td>${v}</td>); html+="</tr>"; }); }else{html+="</tr>";} html+="</table>"; document.getElementById("tabela").innerHTML=html; }
+
+function exportarCSV(){ let dados=JSON.parse(localStorage.getItem(abaAtual)||"[]"); if(dados.length===0)return; let csv=Object.keys(dados[0]).join(",")+"\n"; dados.forEach(l=>{csv+=Object.values(l).join(",")+"\n";}); let blob=new Blob([csv],{type:"text/csv"}); let a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=abaAtual+".csv"; a.click(); } </script>
+
+</body>
+</html>
